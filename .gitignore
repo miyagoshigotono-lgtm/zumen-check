@@ -1,0 +1,14 @@
+# 顧客の図面PDFは絶対にコミットしない(公開リポジトリのため)
+*.pdf
+
+# 作業状態・書き出しファイル
+図面確認_*.json
+図面比較_*.png
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Claude Code ローカル設定
+.claude/settings.local.json

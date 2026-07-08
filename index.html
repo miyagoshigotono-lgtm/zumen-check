@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図面変更確認 — 重ね合わせ比較</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>図面変更確認</h1>
+
+    <section class="panel">
+      <h2>1. 図面を読み込む</h2>
+
+      <div class="file-group">
+        <span class="layer-tag base-tag">基準</span>
+        <label class="file-btn">
+          先方の平面図PDFを選択
+          <input type="file" id="fileBase" accept="application/pdf,.pdf">
+        </label>
+        <div class="page-row" id="pageRowBase" hidden>
+          <span class="fname" id="fnameBase"></span>
+          <label class="page-label">ページ
+            <input type="number" id="pageBase" min="1" value="1">
+            <span>/ <span id="pagesBase">1</span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="file-group">
+        <span class="layer-tag ov-tag">比較</span>
+        <label class="file-btn">
+          プレカット図面PDFを選択
+          <input type="file" id="fileOv" accept="application/pdf,.pdf">
+        </label>
+        <div class="page-row" id="pageRowOv" hidden>
+          <span class="fname" id="fnameOv"></span>
+          <label class="page-label">ページ
+            <input type="number" id="pageOv" min="1" value="1">
+            <span>/ <span id="pagesOv">1</span></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. 表示調整</h2>
+      <div class="layer-ctrl">
+        <label class="chk"><input type="checkbox" id="visBase" checked> 基準図面</label>
+        <input type="color" id="colBase" value="#dd2222" title="線の色">
+        <input type="range" id="alpBase" min="10" max="100" value="100" title="濃さ">
+      </div>
+      <div class="layer-ctrl">
+        <label class="chk"><input type="checkbox" id="visOv" checked> 比較図面</label>
+        <input type="color" id="colOv" value="#2244dd" title="線の色">
+        <input type="range" id="alpOv" min="10" max="100" value="100" title="濃さ">
+      </div>
+      <p class="hint">一致した線は黒く、どちらか片方にしかない線は<span class="c-red">赤</span>/<span class="c-blue">青</span>のまま浮き出ます。</p>
+    </section>
+
+    <section class="panel">
+      <h2>3. 位置合わせ</h2>
+      <button id="btnAlign" class="btn primary" disabled>2点クリックで位置合わせ</button>
+      <p class="hint">対角方向に離れた2点を両方の図面でクリックします。柱ではなく<strong>通り芯の交点</strong>や基礎外周の角がおすすめです(柱は変更されている可能性があるため)。</p>
+      <div id="fineAdjust" hidden>
+        <h3>微調整(比較図面を動かす)</h3>
+        <div class="adjust-grid">
+          <span></span><button class="btn sm" data-adj="up" title="上へ (↑)">▲</button><span></span>
+          <button class="btn sm" data-adj="left" title="左へ (←)">◀</button>
+          <button class="btn sm" data-adj="down" title="下へ (↓)">▼</button>
+          <button class="btn sm" data-adj="right" title="右へ (→)">▶</button>
+        </div>
+        <div class="adjust-row">
+          <button class="btn sm" data-adj="rot-">回転 ⟲</button>
+          <button class="btn sm" data-adj="rot+">回転 ⟳</button>
+          <button class="btn sm" data-adj="scale-">縮小</button>
+          <button class="btn sm" data-adj="scale+">拡大</button>
+        </div>
+        <p class="hint">矢印キーでも移動できます(Shiftで10倍)。</p>
+        <div id="tfInfo" class="tf-info"></div>
+        <button id="btnResetTf" class="btn sm">位置合わせをリセット</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>4. 確認スタンプ</h2>
+      <div class="stamp-types" id="stampTypes">
+        <label class="stamp-radio"><input type="radio" name="stampType" value="ok" checked><span class="stamp-chip ok">○ OK</span><span class="cnt" id="cntOk">0</span></label>
+        <label class="stamp-radio"><input type="radio" name="stampType" value="ng"><span class="stamp-chip ng">✕ 要確認</span><span class="cnt" id="cntNg">0</span></label>
+        <label class="stamp-radio"><input type="radio" name="stampType" value="hold"><span class="stamp-chip hold">△ 保留</span><span class="cnt" id="cntHold">0</span></label>
+      </div>
+      <p class="hint">上部の「スタンプ」モードで柱をクリックして確認済みの印を付けます。既にある印をクリックすると消えます。</p>
+      <button id="btnClearStamps" class="btn sm">スタンプを全て消す</button>
+    </section>
+
+    <section class="panel">
+      <h2>5. 保存・書き出し</h2>
+      <div class="btn-row">
+        <button id="btnSaveJson" class="btn sm">作業状態を保存</button>
+        <label class="btn sm file-btn-sm">状態を読み込む<input type="file" id="fileJson" accept="application/json,.json"></label>
+      </div>
+      <button id="btnExportPng" class="btn sm">表示中の画面をPNG保存</button>
+      <p class="hint">図面PDFはこのPCのブラウザ内だけで処理され、外部には送信されません。</p>
+    </section>
+  </aside>
+
+  <main id="main">
+    <div id="toolbar">
+      <div class="mode-group" id="modeGroup">
+        <button class="btn mode active" data-mode="pan">✋ 移動</button>
+        <button class="btn mode" data-mode="stamp">📍 スタンプ</button>
+      </div>
+      <button id="btnFit" class="btn">全体表示</button>
+      <span id="zoomInfo" class="zoom-info"></span>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="view"></canvas>
+      <div id="dropHint">
+        <p>ここに図面PDFをドラッグ&ドロップするか、<br>左の「図面を読み込む」から選択してください。</p>
+        <p class="sub">1つ目=基準図面(先方の平面図)、2つ目=比較図面(プレカット図面)として読み込まれます。</p>
+      </div>
+    </div>
+    <div id="statusbar">図面を読み込んでください。</div>
+  </main>
+</div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
